@@ -1,0 +1,494 @@
+{
+  "uid": "steamtrack",
+  "title": "SteamTrack · Aktivität",
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Erfasste Profile",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "steamdb"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "steamdb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH periods AS (\n SELECT steam_id, first_value(player) OVER (PARTITION BY steam_id ORDER BY started_at DESC) AS name,\n status, game, greatest(started_at, $__timeFrom()::timestamptz) AS t,\n least(ended_at, $__timeTo()::timestamptz) AS e\n FROM timeline WHERE ended_at > $__timeFrom() AND started_at < $__timeTo()\n), data AS (\n SELECT *, extract(epoch FROM e-t)::float8 AS duration,\n name || CASE WHEN steam_id LIKE 'demo%' THEN '' ELSE ' · ' || steam_id END AS profile\n FROM periods WHERE e>t\n)\nSELECT coalesce(count(distinct steam_id),0) AS wert FROM data"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Onlinezeit gesamt",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "steamdb"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "steamdb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH periods AS (\n SELECT steam_id, first_value(player) OVER (PARTITION BY steam_id ORDER BY started_at DESC) AS name,\n status, game, greatest(started_at, $__timeFrom()::timestamptz) AS t,\n least(ended_at, $__timeTo()::timestamptz) AS e\n FROM timeline WHERE ended_at > $__timeFrom() AND started_at < $__timeTo()\n), data AS (\n SELECT *, extract(epoch FROM e-t)::float8 AS duration,\n name || CASE WHEN steam_id LIKE 'demo%' THEN '' ELSE ' · ' || steam_id END AS profile\n FROM periods WHERE e>t\n)\nSELECT coalesce(sum(duration) FILTER (WHERE status <> 'Offline' OR game IS NOT NULL),0) AS wert FROM data"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dthms",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Spielzeit gesamt",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "steamdb"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "steamdb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH periods AS (\n SELECT steam_id, first_value(player) OVER (PARTITION BY steam_id ORDER BY started_at DESC) AS name,\n status, game, greatest(started_at, $__timeFrom()::timestamptz) AS t,\n least(ended_at, $__timeTo()::timestamptz) AS e\n FROM timeline WHERE ended_at > $__timeFrom() AND started_at < $__timeTo()\n), data AS (\n SELECT *, extract(epoch FROM e-t)::float8 AS duration,\n name || CASE WHEN steam_id LIKE 'demo%' THEN '' ELSE ' · ' || steam_id END AS profile\n FROM periods WHERE e>t\n)\nSELECT coalesce(sum(duration) FILTER (WHERE game IS NOT NULL),0) AS wert FROM data"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dthms",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Verschiedene Spiele",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "steamdb"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "steamdb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH periods AS (\n SELECT steam_id, first_value(player) OVER (PARTITION BY steam_id ORDER BY started_at DESC) AS name,\n status, game, greatest(started_at, $__timeFrom()::timestamptz) AS t,\n least(ended_at, $__timeTo()::timestamptz) AS e\n FROM timeline WHERE ended_at > $__timeFrom() AND started_at < $__timeTo()\n), data AS (\n SELECT *, extract(epoch FROM e-t)::float8 AS duration,\n name || CASE WHEN steam_id LIKE 'demo%' THEN '' ELSE ' · ' || steam_id END AS profile\n FROM periods WHERE e>t\n)\nSELECT coalesce(count(distinct game),0) AS wert FROM data"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Aktivität  /  Wer war wann online?",
+      "type": "state-timeline",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "steamdb"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "steamdb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH periods AS (\n SELECT steam_id, first_value(player) OVER (PARTITION BY steam_id ORDER BY started_at DESC) AS name,\n status, game, greatest(started_at, $__timeFrom()::timestamptz) AS t,\n least(ended_at, $__timeTo()::timestamptz) AS e\n FROM timeline WHERE ended_at > $__timeFrom() AND started_at < $__timeTo()\n), data AS (\n SELECT *, extract(epoch FROM e-t)::float8 AS duration,\n name || CASE WHEN steam_id LIKE 'demo%' THEN '' ELSE ' · ' || steam_id END AS profile\n FROM periods WHERE e>t\n)\nSELECT t AS \"Time\", e AS \"End\", profile AS \"Profil\",\n CASE WHEN game IS NULL THEN status ELSE '▶ ' || game END AS \"Aktivität\"\n FROM data ORDER BY profile, t"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__field.labels.Profil}",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "spanNulls": false
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Offline": {
+                  "text": "Offline",
+                  "color": "#475569",
+                  "index": 0
+                },
+                "Online": {
+                  "text": "Online",
+                  "color": "#22C58B",
+                  "index": 1
+                },
+                "Abwesend": {
+                  "text": "Abwesend",
+                  "color": "#FFB547",
+                  "index": 2
+                },
+                "Schlummert": {
+                  "text": "Schlummert",
+                  "color": "#647DEE",
+                  "index": 3
+                },
+                "Beschäftigt": {
+                  "text": "Beschäftigt",
+                  "color": "#F65C73",
+                  "index": 4
+                },
+                "Handelsbereit": {
+                  "text": "Handelsbereit",
+                  "color": "#34B8D5",
+                  "index": 5
+                },
+                "Spielbereit": {
+                  "text": "Spielbereit",
+                  "color": "#1592CC",
+                  "index": 6
+                }
+              }
+            },
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^▶ (.*)$",
+                "result": {
+                  "text": "$1",
+                  "color": "#AF83FF",
+                  "index": 7
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "rowHeight": 0.76,
+        "showValue": "never",
+        "alignValue": "center",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "transformations": [
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": [
+              "Profil"
+            ],
+            "keepFields": false
+          }
+        }
+      ],
+      "description": "Violett zeigt das laufende Spiel. Lücken markieren Zeiträume ohne Messung."
+    },
+    {
+      "id": 6,
+      "title": "Onlinezeit je Profil · Top 10",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "steamdb"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "steamdb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH periods AS (\n SELECT steam_id, first_value(player) OVER (PARTITION BY steam_id ORDER BY started_at DESC) AS name,\n status, game, greatest(started_at, $__timeFrom()::timestamptz) AS t,\n least(ended_at, $__timeTo()::timestamptz) AS e\n FROM timeline WHERE ended_at > $__timeFrom() AND started_at < $__timeTo()\n), data AS (\n SELECT *, extract(epoch FROM e-t)::float8 AS duration,\n name || CASE WHEN steam_id LIKE 'demo%' THEN '' ELSE ' · ' || steam_id END AS profile\n FROM periods WHERE e>t\n)\nSELECT profile AS label, sum(duration) AS zeit FROM data WHERE status <> 'Offline' OR game IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dthms",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "values": true,
+          "fields": "",
+          "calcs": []
+        },
+        "showUnfilled": true
+      }
+    },
+    {
+      "id": 7,
+      "title": "Meistgespielte Titel · Top 10",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "steamdb"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "steamdb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH periods AS (\n SELECT steam_id, first_value(player) OVER (PARTITION BY steam_id ORDER BY started_at DESC) AS name,\n status, game, greatest(started_at, $__timeFrom()::timestamptz) AS t,\n least(ended_at, $__timeTo()::timestamptz) AS e\n FROM timeline WHERE ended_at > $__timeFrom() AND started_at < $__timeTo()\n), data AS (\n SELECT *, extract(epoch FROM e-t)::float8 AS duration,\n name || CASE WHEN steam_id LIKE 'demo%' THEN '' ELSE ' · ' || steam_id END AS profile\n FROM periods WHERE e>t\n)\nSELECT game AS label, sum(duration) AS zeit FROM data WHERE game IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dthms",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "values": true,
+          "fields": "",
+          "calcs": []
+        },
+        "showUnfilled": true
+      }
+    },
+    {
+      "id": 8,
+      "title": "Spielzeit nach Profil und Titel",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "steamdb"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "steamdb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH periods AS (\n SELECT steam_id, first_value(player) OVER (PARTITION BY steam_id ORDER BY started_at DESC) AS name,\n status, game, greatest(started_at, $__timeFrom()::timestamptz) AS t,\n least(ended_at, $__timeTo()::timestamptz) AS e\n FROM timeline WHERE ended_at > $__timeFrom() AND started_at < $__timeTo()\n), data AS (\n SELECT *, extract(epoch FROM e-t)::float8 AS duration,\n name || CASE WHEN steam_id LIKE 'demo%' THEN '' ELSE ' · ' || steam_id END AS profile\n FROM periods WHERE e>t\n)\nSELECT profile AS \"Profil\", game AS \"Spiel\", sum(duration) AS \"Spielzeit\", max(e) AS \"Zuletzt gespielt\" FROM data WHERE game IS NOT NULL GROUP BY 1,2 ORDER BY 3 DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Spielzeit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dthms"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      }
+    }
+  ]
+}

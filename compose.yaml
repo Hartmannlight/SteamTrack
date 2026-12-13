@@ -1,0 +1,61 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: steamtrack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Passwort fehlt}
+      TRACKER_PASSWORD: ${TRACKER_PASSWORD:?Tracker-Passwort fehlt}
+      READER_PASSWORD: ${READER_PASSWORD:?Lesepasswort fehlt}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "steamtrack"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  tracker:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DEMO: ${DEMO:-false}
+      STEAM_API_KEY: ${STEAM_API_KEY:-}
+      STEAM_IDS: ${STEAM_IDS:-}
+      POLL_SECONDS: ${POLL_SECONDS:-60}
+      PGHOST: db
+      PGDATABASE: steamtrack
+      PGUSER: tracker
+      PGPASSWORD: ${TRACKER_PASSWORD}
+
+  grafana:
+    image: grafana/grafana:13.1.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Grafana-Passwort fehlt}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/steamtrack/dashboard.json
+      READER_PASSWORD: ${READER_PASSWORD}
+    volumes:
+      - grafana:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboard.json:/etc/steamtrack/dashboard.json:ro
+
+volumes:
+  database:
+  grafana:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${STEAMTRACK_SUBNET:-10.245.97.0/28}

@@ -1,0 +1,16 @@
+apiVersion: 1
+datasources:
+  - name: SteamTrack
+    uid: steamdb
+    type: postgres
+    access: proxy
+    url: db:5432
+    user: dashboard
+    isDefault: true
+    editable: false
+    jsonData:
+      database: steamtrack
+      sslmode: disable
+      postgresVersion: 1700
+    secureJsonData:
+      password: $READER_PASSWORD
